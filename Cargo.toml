@@ -50,6 +50,8 @@ members = [
     # Remote desktop benchmark: the stage window and the measuring client.
     "crates/bench-stage",
     "crates/remote-bench",
+    # Lane 3: consent, worker management, unified pause/resume, QR signing.
+    "crates/lane3-core",
     "src-tauri",
     # The phone app, its own Tauri crate over the same protocol crates
     # (mobile/README.md).

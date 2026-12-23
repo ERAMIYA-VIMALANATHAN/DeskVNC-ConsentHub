@@ -21,6 +21,7 @@
   "A tag called {into} already exists. Merge {from} into it? The {count} hosts tagged {from} get {into} instead, and {from} goes away.": "已存在名为 {into} 的标签。要把 {from} 合并进去吗？带有 {from} 的 {count} 台主机会改为带有 {into}，{from} 将被移除。",
   "A user name and password, or an SSH key, saved once and picked in any host's editor. Change it here and every host that uses it signs in with the new one.": "用户名和密码，或 SSH 密钥，保存一次即可在任意主机的编辑器中选用。在这里修改后，使用它的每台主机都会用新的登录。",
   "AI Agents": "AI 智能体",
+  "Consent & Worker": "同意与员工管理",
   "AI Agents, in the library sidebar, has the lines to paste, the check to run, and the switch that turns all of this off again.": "主机库侧边栏中的“AI 智能体”提供需要粘贴的配置、要运行的检查，以及关闭这一切的开关。",
   "AND": "且",
   "About DeskVNCViewer": "关于 DeskVNCViewer",

@@ -2350,6 +2350,7 @@ dependencies = [
  "bytes",
  "crossbeam-channel",
  "directories",
+ "lane3-core",
  "libc",
  "limb-core",
  "local-pipe",
@@ -5059,6 +5060,29 @@ dependencies = [
  "euclid",
  "polycool",
  "smallvec",
+]
+
+[[package]]
+name = "lane3-core"
+version = "0.37.9"
+dependencies = [
+ "anyhow",
+ "argon2",
+ "axum",
+ "base64 0.23.1",
+ "hex",
+ "parking_lot 0.13.0",
+ "rand 0.10.3",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
 ]
 
 [[package]]

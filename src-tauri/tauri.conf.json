@@ -4,9 +4,9 @@
   "version": "0.37.9",
   "identifier": "com.deskvncviewer.desktop",
   "build": {
-    "beforeDevCommand": "npm run dev --prefix ../ui",
+    "beforeDevCommand": "npm run dev --prefix ui",
     "devUrl": "http://localhost:5173",
-    "beforeBuildCommand": "npm run build --prefix ../ui",
+    "beforeBuildCommand": "npm run build --prefix ui",
     "beforeBundleCommand": "cargo build --release -p dvv",
     "frontendDist": "../ui/dist"
   },

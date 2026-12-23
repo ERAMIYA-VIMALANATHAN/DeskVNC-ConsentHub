@@ -1,0 +1,37 @@
+[package]
+name = "lane3-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "DeskVNC Lane 3: consent management, worker auth/RBAC, unified pause/resume control, QR signing, deletion requests, and audit logging"
+
+[lib]
+name = "lane3_core"
+path = "src/lib.rs"
+
+[[bin]]
+name = "lane3-server"
+path = "src/bin/lane3-server.rs"
+
+[dependencies]
+anyhow = { workspace = true }
+argon2 = { workspace = true }
+axum = { workspace = true }
+base64 = { workspace = true }
+hex = { workspace = true }
+parking_lot = { workspace = true }
+rand = { workspace = true }
+rusqlite = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true, features = ["signal"] }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["full", "test-util"] }

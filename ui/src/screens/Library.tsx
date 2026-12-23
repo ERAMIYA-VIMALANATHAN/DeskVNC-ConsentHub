@@ -133,11 +133,13 @@ function gridCap(count: number, compact: boolean): CSSProperties | undefined {
 }
 
 export function Library({
+  onOpenConsentWorker,
   onOpenPreferences,
   onOpenAbout,
   autoAddDiscoveredId = null,
   onAutoAddHandled,
 }: {
+  onOpenConsentWorker?: () => void;
   onOpenPreferences: () => void;
   onOpenAbout: () => void;
   autoAddDiscoveredId?: string | null;
@@ -1499,6 +1501,7 @@ export function Library({
           onToggleTagMode={() => setTagMode((m) => (m === "and" ? "or" : "and"))}
           onNewGroup={() => setNamePrompt("group")}
           onNewTag={() => setNamePrompt("tag")}
+          onOpenConsentWorker={onOpenConsentWorker}
           onOpenPreferences={onOpenPreferences}
           onGroupContextMenu={(group, x, y) => setGroupMenu({ group, x, y })}
           onTagContextMenu={(tag, x, y) => setTagMenu({ tag, x, y })}

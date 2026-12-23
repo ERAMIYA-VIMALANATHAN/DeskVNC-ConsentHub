@@ -10,6 +10,7 @@ import { SessionsProvider } from "./state/SessionsContext";
 import { AgentActivityProvider, useAgentActivity } from "./state/AgentActivityContext";
 import { TabsProvider, useTabs } from "./state/TabsContext";
 import { Library } from "./screens/Library";
+import { ConsentWorker } from "./screens/ConsentWorker";
 import { Session } from "./screens/Session";
 import { Preferences, type Tab as PrefsTab } from "./screens/Preferences";
 import { onUpdateAvailable } from "./lib/updates";
@@ -164,7 +165,22 @@ function MainShell(): ReactNode {
     setPrefsOpen(true);
   }, []);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [consentOpen, setConsentOpen] = useState(false);
   const { push: pushToast } = useToasts();
+  useEffect(() => {
+    let cancelled = false;
+    let unlisten: (() => void) | undefined;
+    void safeListen("tray://lane3", () => {
+      if (!cancelled) setConsentOpen(true);
+    }).then((fn) => {
+      if (cancelled) fn();
+      else unlisten = fn;
+    });
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }, []);
   // A new release found by the daily check: the system notification may be
   // switched off, so the window says it too, with a link to the release page
   // on GitHub, where it is downloaded.
@@ -563,12 +579,17 @@ function MainShell(): ReactNode {
       */}
       <div className="relative min-h-0 flex-1">
         <Pane visible={libraryInFront} id={tabPanelId(null)} label={t("Library")}>
-          <Library
-            onOpenPreferences={() => openPrefs()}
-            onOpenAbout={() => setAboutOpen(true)}
-            autoAddDiscoveredId={autoAddDiscoveredId}
-            onAutoAddHandled={() => setAutoAddDiscoveredId(null)}
-          />
+          {consentOpen ? (
+            <ConsentWorker onBack={() => setConsentOpen(false)} />
+          ) : (
+            <Library
+              onOpenConsentWorker={() => setConsentOpen(true)}
+              onOpenPreferences={() => openPrefs()}
+              onOpenAbout={() => setAboutOpen(true)}
+              autoAddDiscoveredId={autoAddDiscoveredId}
+              onAutoAddHandled={() => setAutoAddDiscoveredId(null)}
+            />
+          )}
         </Pane>
         <SplitView onAppHotkey={appHotkey} />
       </div>

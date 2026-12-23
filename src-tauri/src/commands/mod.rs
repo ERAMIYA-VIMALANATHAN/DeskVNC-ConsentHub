@@ -11,6 +11,7 @@ pub mod discovery;
 pub mod files;
 pub mod hosts;
 pub mod i18n;
+pub mod lane3;
 pub mod menu;
 pub mod providers;
 pub mod rdpfile;

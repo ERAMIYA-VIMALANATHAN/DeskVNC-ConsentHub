@@ -21,6 +21,7 @@
   "A tag called {into} already exists. Merge {from} into it? The {count} hosts tagged {from} get {into} instead, and {from} goes away.": "{into} という名前のタグはすでに存在します。{from} を統合しますか？{from} が付いた{count}台のホストには代わりに {into} が付き、{from} は削除されます。",
   "A user name and password, or an SSH key, saved once and picked in any host's editor. Change it here and every host that uses it signs in with the new one.": "ユーザ名とパスワード、または SSH 鍵を一度保存しておけば、どのホストの編集画面でも選択できます。ここで変更すると、それを使うすべてのホストが新しい情報でサインインします。",
   "AI Agents": "AI エージェント",
+  "Consent & Worker": "同意とワーカー管理",
   "AI Agents, in the library sidebar, has the lines to paste, the check to run, and the switch that turns all of this off again.": "ライブラリのサイドバーにある「AI エージェント」に、貼り付ける設定、実行するチェック、これらすべてをオフに戻すスイッチがあります。",
   "AND": "AND",
   "About DeskVNCViewer": "DeskVNCViewer について",

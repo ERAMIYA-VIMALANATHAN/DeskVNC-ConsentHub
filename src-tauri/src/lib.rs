@@ -120,9 +120,16 @@ pub fn run() {
             // constructed once here rather than by whichever of them happens
             // to start first.
             let boundary_dir = data_dir.clone();
+            let lane3_db_path = data_dir.join("lane3.db");
             let files_state = commands::files::FilesState::new(data_dir);
             let host_keys = files_state.host_key_verifier();
             app.manage(AppState::new(store, credentials, host_keys));
+            // Lane 3: dedicated SQLite store + fail-closed pause/consent controller.
+            let lane3_store = Arc::new(lane3_core::Lane3Store::open(&lane3_db_path)?);
+            let lane3_ctrl = Arc::new(lane3_core::Lane3Controller::new(lane3_store));
+            app.manage(commands::lane3::Lane3State {
+                controller: lane3_ctrl,
+            });
             // The interface language, read before the menus below are built
             // so they come up in it.
             commands::i18n::load(&app.state::<AppState>());
@@ -164,6 +171,7 @@ pub fn run() {
 
             menu::install(app.handle())?;
             tray::install(app.handle())?;
+            commands::lane3::start_monitor(app.handle());
 
             // The agent plane, if a person has switched it on. With the
             // setting off this binds nothing, spawns nothing and creates no
@@ -438,6 +446,31 @@ pub fn run() {
             // updates (GitHub Releases)
             commands::updates::update_status,
             commands::updates::update_check,
+            // lane 3 (consent, worker management, unified pause/resume, audit)
+            commands::lane3::lane3_status,
+            commands::lane3::lane3_register,
+            commands::lane3::lane3_login,
+            commands::lane3::lane3_logout,
+            commands::lane3::lane3_update_jurisdiction,
+            commands::lane3::lane3_list_notices,
+            commands::lane3::lane3_publish_notice,
+            commands::lane3::lane3_get_consents,
+            commands::lane3::lane3_sign_notice,
+            commands::lane3::lane3_revoke_consent,
+            commands::lane3::lane3_create_qr,
+            commands::lane3::lane3_pause,
+            commands::lane3::lane3_resume,
+            commands::lane3::lane3_get_recordings,
+            commands::lane3::lane3_list_deletions,
+            commands::lane3::lane3_request_deletion,
+            commands::lane3::lane3_confirm_deletion,
+            commands::lane3::lane3_list_notifications,
+            commands::lane3::lane3_mark_notification_read,
+            commands::lane3::lane3_get_audit,
+            commands::lane3::lane3_verify_audit_chain,
+            commands::lane3::lane3_get_settings,
+            commands::lane3::lane3_save_settings,
+            commands::lane3::lane3_recorder_heartbeat,
         ])
         .build(tauri::generate_context!())
         .expect("failed to build tauri application")
@@ -469,6 +502,10 @@ pub fn run() {
                 }
                 if let Some(ssh) = app.try_state::<commands::ssh::SshState>() {
                     ssh.shutdown_all();
+                }
+                // Fail-closed: tell connected recorders to stop before exiting.
+                if let Some(lane3) = app.try_state::<commands::lane3::Lane3State>() {
+                    lane3.controller.fail_closed_shutdown();
                 }
                 std::thread::sleep(std::time::Duration::from_millis(250));
             }

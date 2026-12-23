@@ -12,6 +12,7 @@ import {
   IconStar,
   IconZap,
   IconGear,
+  IconLock,
   IconPlus,
   IconEdit,
   IconMore,
@@ -41,6 +42,7 @@ export function Sidebar({
   onToggleTagMode,
   onNewGroup,
   onNewTag,
+  onOpenConsentWorker,
   onOpenPreferences,
   onGroupContextMenu,
   onTagContextMenu,
@@ -59,6 +61,7 @@ export function Sidebar({
   onToggleTagMode: () => void;
   onNewGroup: () => void;
   onNewTag: () => void;
+  onOpenConsentWorker?: () => void;
   onOpenPreferences: () => void;
   /**
    * Secondary click on a group. The Library owns the menu itself, since what
@@ -262,6 +265,14 @@ export function Sidebar({
         here rather than behind the feature it turns on.
       */}
       <div className="mt-auto pt-2">
+        {onOpenConsentWorker ? (
+          <SidebarRow
+            icon={<IconLock size={16} />}
+            label={t("Consent & Worker")}
+            active={false}
+            onClick={onOpenConsentWorker}
+          />
+        ) : null}
         <SidebarRow
           icon={<IconAgent size={16} />}
           label={t("AI Agents")}
