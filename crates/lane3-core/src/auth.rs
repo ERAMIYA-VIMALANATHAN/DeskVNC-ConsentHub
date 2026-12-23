@@ -70,7 +70,9 @@ pub fn validate_email(email: &str) -> Result<String> {
         return Err(Lane3Error::Validation("enter a valid email address".into()));
     }
     if normalized.chars().any(char::is_whitespace) {
-        return Err(Lane3Error::Validation("email must not contain spaces".into()));
+        return Err(Lane3Error::Validation(
+            "email must not contain spaces".into(),
+        ));
     }
     Ok(normalized)
 }
@@ -116,7 +118,11 @@ pub fn authorize_self_only(actor: &WorkerProfile, target_worker_id: &str) -> Res
 }
 
 /// Ensure the acting worker has one of the required privileged roles.
-pub fn authorize_role(actor: &WorkerProfile, predicate: impl FnOnce(Role) -> bool, msg: &str) -> Result<()> {
+pub fn authorize_role(
+    actor: &WorkerProfile,
+    predicate: impl FnOnce(Role) -> bool,
+    msg: &str,
+) -> Result<()> {
     if !actor.active {
         return Err(Lane3Error::Forbidden("account is disabled".into()));
     }

@@ -96,7 +96,8 @@ Specify:\n\
     specs
         .iter()
         .map(|(jur, version, title, body)| {
-            let content_hash = sha256_hex(&format!("{}|{}|{}|{}", jur.code(), version, title, body));
+            let content_hash =
+                sha256_hex(&format!("{}|{}|{}|{}", jur.code(), version, title, body));
             MonitoringNotice {
                 id: format!("notice-{}-{}", jur.code().to_ascii_lowercase(), version),
                 jurisdiction: jur.code().to_string(),

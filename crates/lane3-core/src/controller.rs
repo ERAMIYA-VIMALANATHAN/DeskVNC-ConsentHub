@@ -14,11 +14,10 @@ use crate::adapters::{
 use crate::auth::{authorize_role, authorize_self_only, authorize_worker_scope};
 use crate::error::{Lane3Error, Result};
 use crate::models::{
-    now_unix_secs, AuditEvent, ConsentRecord, ConsentSource, ConsentStatusSummary,
-    DeletionRequest, DeletionStatus, Lane3Settings, Lane3StatusSnapshot, MonitoringNotice,
-    NotificationItem, PauseState, QrNoticeView, QrSigningChallenge, RecorderKind,
-    RecorderRunState, RecorderStatus, RecordingPermission, RecordingSession, Role,
-    TrayIndicatorState, WorkerProfile,
+    now_unix_secs, AuditEvent, ConsentRecord, ConsentSource, ConsentStatusSummary, DeletionRequest,
+    DeletionStatus, Lane3Settings, Lane3StatusSnapshot, MonitoringNotice, NotificationItem,
+    PauseState, QrNoticeView, QrSigningChallenge, RecorderKind, RecorderRunState, RecorderStatus,
+    RecordingPermission, RecordingSession, Role, TrayIndicatorState, WorkerProfile,
 };
 use crate::store::Lane3Store;
 
@@ -191,7 +190,10 @@ impl Lane3Controller {
             requires_legal_review,
         )?;
         // A newly published template invalidates prior consent until re-signed.
-        self.dispatch_stop("New notice version published — consent re-check required", false);
+        self.dispatch_stop(
+            "New notice version published — consent re-check required",
+            false,
+        );
         self.notify_changed();
         Ok(notice)
     }
@@ -268,14 +270,20 @@ impl Lane3Controller {
         acknowledged_posted_notice: bool,
         typed_signature: &str,
     ) -> Result<ConsentRecord> {
-        let rec = self
-            .store
-            .consume_qr_and_sign(raw_token, acknowledged_posted_notice, typed_signature)?;
+        let rec = self.store.consume_qr_and_sign(
+            raw_token,
+            acknowledged_posted_notice,
+            typed_signature,
+        )?;
         self.notify_changed();
         Ok(rec)
     }
 
-    pub fn consents_for(&self, actor: &WorkerProfile, target_worker_id: &str) -> Result<Vec<ConsentRecord>> {
+    pub fn consents_for(
+        &self,
+        actor: &WorkerProfile,
+        target_worker_id: &str,
+    ) -> Result<Vec<ConsentRecord>> {
         authorize_worker_scope(actor, target_worker_id)?;
         self.store.list_consents_for_worker(target_worker_id)
     }
@@ -437,9 +445,12 @@ impl Lane3Controller {
         let pause_reason = reason
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| "Paused by worker".into());
-        let state = self
-            .store
-            .set_pause_state(actor, true, Some(pause_reason.clone()), duration_minutes)?;
+        let state = self.store.set_pause_state(
+            actor,
+            true,
+            Some(pause_reason.clone()),
+            duration_minutes,
+        )?;
         self.dispatch_stop(&pause_reason, true);
         let title = match duration_minutes {
             Some(m) => format!("Recording paused ({m} min)"),
@@ -517,8 +528,14 @@ impl Lane3Controller {
         detail: &str,
         last_error: Option<&str>,
     ) -> Result<RecordingPermission> {
-        self.store
-            .record_recorder_heartbeat(recorder_id, kind, worker_id, state, detail, last_error)?;
+        self.store.record_recorder_heartbeat(
+            recorder_id,
+            kind,
+            worker_id,
+            state,
+            detail,
+            last_error,
+        )?;
         // On multi-worker `lane3-server`, resolve the explicit `worker_id` reported by the
         // recorder instead of relying on desktop `current_worker()`.
         let worker = match worker_id {
@@ -576,7 +593,9 @@ impl Lane3Controller {
         target_worker_id: &str,
     ) -> Result<Vec<RecordingSession>> {
         authorize_worker_scope(actor, target_worker_id)?;
-        let mut sessions = self.store.list_recording_sessions_for_worker(target_worker_id)?;
+        let mut sessions = self
+            .store
+            .list_recording_sessions_for_worker(target_worker_id)?;
         if self.storage_adapter.is_connected() {
             let remote = self.storage_adapter.fetch_sessions(target_worker_id)?;
             for s in remote {
@@ -680,7 +699,10 @@ impl Lane3Controller {
         self.store.list_audit(limit)
     }
 
-    pub fn list_notifications(&self, worker: Option<&WorkerProfile>) -> Result<Vec<NotificationItem>> {
+    pub fn list_notifications(
+        &self,
+        worker: Option<&WorkerProfile>,
+    ) -> Result<Vec<NotificationItem>> {
         self.store.list_notifications(worker.map(|w| w.id.as_str()))
     }
 
@@ -738,12 +760,8 @@ impl Lane3Controller {
             .latest_recorder_for_kind(RecorderKind::Browser, HEARTBEAT_TTL_SECS)?
             .unwrap_or_else(|| self.browser_adapter.current_status());
 
-        let (tray_state, tray_label, tray_reason) = compute_tray_state(
-            &permission,
-            &pause,
-            &desktop_recorder,
-            &browser_recorder,
-        );
+        let (tray_state, tray_label, tray_reason) =
+            compute_tray_state(&permission, &pause, &desktop_recorder, &browser_recorder);
         let unread_notifications = self
             .store
             .count_unread_notifications(worker.as_ref().map(|w| w.id.as_str()))?;
@@ -776,8 +794,8 @@ pub fn compute_tray_state(
     desktop: &RecorderStatus,
     browser: &RecorderStatus,
 ) -> (TrayIndicatorState, String, String) {
-    let any_actually_recording =
-        desktop.state == RecorderRunState::Recording || browser.state == RecorderRunState::Recording;
+    let any_actually_recording = desktop.state == RecorderRunState::Recording
+        || browser.state == RecorderRunState::Recording;
 
     if pause.paused {
         let label = match pause.remaining_seconds {
@@ -819,5 +837,9 @@ pub fn compute_tray_state(
     } else {
         "Idle — recorders stopped".to_string()
     };
-    (TrayIndicatorState::NotRecording, "Not recording".to_string(), reason)
+    (
+        TrayIndicatorState::NotRecording,
+        "Not recording".to_string(),
+        reason,
+    )
 }

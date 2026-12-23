@@ -105,8 +105,8 @@ fn tooltip_for(snap: Option<&Lane3StatusSnapshot>) -> String {
 /// Render a crisp 32x32 RGBA circular status indicator (Red / Amber / Neutral).
 fn build_status_icon(state: TrayIndicatorState) -> Image<'static> {
     let (r, g, b): (u8, u8, u8) = match state {
-        TrayIndicatorState::Recording => (220, 53, 47),     // Red
-        TrayIndicatorState::Paused => (227, 161, 60),       // Amber
+        TrayIndicatorState::Recording => (220, 53, 47), // Red
+        TrayIndicatorState::Paused => (227, 161, 60),   // Amber
         TrayIndicatorState::NotRecording => (135, 142, 155), // Neutral slate
     };
     const SIZE: u32 = 32;
@@ -213,10 +213,11 @@ fn handle_tray_event(app: &AppHandle, id: &str) {
         "tray:pause20" => {
             if let Some(state) = app.try_state::<Lane3State>() {
                 let actor = state.controller.current_worker();
-                match state
-                    .controller
-                    .pause(actor.as_ref(), Some("Paused from system tray".into()), Some(20))
-                {
+                match state.controller.pause(
+                    actor.as_ref(),
+                    Some("Paused from system tray".into()),
+                    Some(20),
+                ) {
                     Ok(_) => {
                         lane3::sync_ui_and_tray(app);
                     }

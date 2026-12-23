@@ -10,7 +10,10 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-use crate::auth::{hash_password, hash_token, mint_opaque_token, validate_email, validate_non_empty, verify_password, DEFAULT_QR_TTL_SECS, DEFAULT_SESSION_TTL_SECS};
+use crate::auth::{
+    hash_password, hash_token, mint_opaque_token, validate_email, validate_non_empty,
+    verify_password, DEFAULT_QR_TTL_SECS, DEFAULT_SESSION_TTL_SECS,
+};
 use crate::error::{Lane3Error, Result};
 use crate::models::{
     now_unix_secs, AuditEvent, AuthSessionInfo, ConsentRecord, ConsentSource, ConsentStatusSummary,
@@ -22,8 +25,7 @@ use crate::notices::{default_notice_templates, sha256_hex, LEGAL_REVIEW_BANNER};
 
 const GENESIS_HASH: &str = "0000000000000000000000000000000000000000000000000000000000000000";
 
-const MIGRATIONS: &[&str] = &[
-    r#"
+const MIGRATIONS: &[&str] = &[r#"
     CREATE TABLE workers (
         id            TEXT PRIMARY KEY,
         email         TEXT NOT NULL UNIQUE,
@@ -163,8 +165,7 @@ const MIGRATIONS: &[&str] = &[
         key   TEXT PRIMARY KEY,
         value TEXT NOT NULL
     );
-    "#,
-];
+    "#];
 
 pub struct Lane3Store {
     conn: Mutex<Connection>,
@@ -460,18 +461,25 @@ impl Lane3Store {
     ) -> Result<LoginResponse> {
         let email = validate_email(email)?;
         let display_name = validate_non_empty(display_name, "display name", 120)?;
-        let jur = NoticeJurisdiction::parse(jurisdiction)
-            .ok_or_else(|| Lane3Error::Validation(format!("unsupported jurisdiction: {jurisdiction}")))?;
+        let jur = NoticeJurisdiction::parse(jurisdiction).ok_or_else(|| {
+            Lane3Error::Validation(format!("unsupported jurisdiction: {jurisdiction}"))
+        })?;
         let password_hash = hash_password(password)?;
         let id = Uuid::new_v4().to_string();
         let now = now_unix_secs();
 
         let conn = self.conn.lock();
         let exists: Option<String> = conn
-            .query_row("SELECT id FROM workers WHERE email = ?1", params![email], |r| r.get(0))
+            .query_row(
+                "SELECT id FROM workers WHERE email = ?1",
+                params![email],
+                |r| r.get(0),
+            )
             .optional()?;
         if exists.is_some() {
-            return Err(Lane3Error::Conflict("an account with this email already exists".into()));
+            return Err(Lane3Error::Conflict(
+                "an account with this email already exists".into(),
+            ));
         }
 
         conn.execute(
@@ -637,9 +645,14 @@ impl Lane3Store {
         Ok(())
     }
 
-    pub fn update_worker_jurisdiction(&self, actor: &WorkerProfile, jurisdiction: &str) -> Result<WorkerProfile> {
-        let jur = NoticeJurisdiction::parse(jurisdiction)
-            .ok_or_else(|| Lane3Error::Validation(format!("unsupported jurisdiction: {jurisdiction}")))?;
+    pub fn update_worker_jurisdiction(
+        &self,
+        actor: &WorkerProfile,
+        jurisdiction: &str,
+    ) -> Result<WorkerProfile> {
+        let jur = NoticeJurisdiction::parse(jurisdiction).ok_or_else(|| {
+            Lane3Error::Validation(format!("unsupported jurisdiction: {jurisdiction}"))
+        })?;
         let now = now_unix_secs();
         let conn = self.conn.lock();
         conn.execute(
@@ -695,9 +708,13 @@ impl Lane3Store {
         Ok(rows)
     }
 
-    pub fn get_active_notice_for_jurisdiction(&self, jurisdiction: &str) -> Result<MonitoringNotice> {
-        let jur = NoticeJurisdiction::parse(jurisdiction)
-            .ok_or_else(|| Lane3Error::Validation(format!("unsupported jurisdiction: {jurisdiction}")))?;
+    pub fn get_active_notice_for_jurisdiction(
+        &self,
+        jurisdiction: &str,
+    ) -> Result<MonitoringNotice> {
+        let jur = NoticeJurisdiction::parse(jurisdiction).ok_or_else(|| {
+            Lane3Error::Validation(format!("unsupported jurisdiction: {jurisdiction}"))
+        })?;
         let conn = self.conn.lock();
         Self::get_active_notice_locked(&conn, jur.code())
     }
@@ -726,8 +743,9 @@ impl Lane3Store {
         body: &str,
         requires_legal_review: bool,
     ) -> Result<MonitoringNotice> {
-        let jur = NoticeJurisdiction::parse(jurisdiction)
-            .ok_or_else(|| Lane3Error::Validation(format!("unsupported jurisdiction: {jurisdiction}")))?;
+        let jur = NoticeJurisdiction::parse(jurisdiction).ok_or_else(|| {
+            Lane3Error::Validation(format!("unsupported jurisdiction: {jurisdiction}"))
+        })?;
         let version = validate_non_empty(version, "version", 40)?;
         let title = validate_non_empty(title, "title", 200)?;
         let body = validate_non_empty(body, "notice body", 20_000)?;
@@ -735,7 +753,10 @@ impl Lane3Store {
         let id = format!(
             "notice-{}-{}-{}",
             jur.code().to_ascii_lowercase(),
-            version.replace(|c: char| !c.is_ascii_alphanumeric() && c != '.' && c != '-', "-"),
+            version.replace(
+                |c: char| !c.is_ascii_alphanumeric() && c != '.' && c != '-',
+                "-"
+            ),
             &Uuid::new_v4().to_string()[..8]
         );
         let now = now_unix_secs();
@@ -888,7 +909,9 @@ impl Lane3Store {
             params![now, consent_id, worker.id],
         )?;
         if updated == 0 {
-            return Err(Lane3Error::NotFound("active consent record not found".into()));
+            return Err(Lane3Error::NotFound(
+                "active consent record not found".into(),
+            ));
         }
         Self::append_audit_locked(
             &conn,
@@ -921,7 +944,10 @@ impl Lane3Store {
         Ok(rows)
     }
 
-    pub fn consent_status_for_worker(&self, worker: &WorkerProfile) -> Result<ConsentStatusSummary> {
+    pub fn consent_status_for_worker(
+        &self,
+        worker: &WorkerProfile,
+    ) -> Result<ConsentStatusSummary> {
         let conn = self.conn.lock();
         let active_notice = Self::get_active_notice_locked(&conn, &worker.jurisdiction)?;
         let latest: Option<ConsentRecord> = conn
@@ -956,7 +982,10 @@ impl Lane3Store {
                 false,
                 "Monitoring notice template has changed; please review and re-sign".into(),
             ),
-            Some(_) => (true, "Valid consent recorded for current notice version".into()),
+            Some(_) => (
+                true,
+                "Valid consent recorded for current notice version".into(),
+            ),
         };
 
         Ok(ConsentStatusSummary {
@@ -1025,15 +1054,27 @@ impl Lane3Store {
                  JOIN workers w ON w.id = q.worker_id
                  WHERE q.token_hash = ?1",
                 params![token_hash],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)),
+                |r| {
+                    Ok((
+                        r.get(0)?,
+                        r.get(1)?,
+                        r.get(2)?,
+                        r.get(3)?,
+                        r.get(4)?,
+                        r.get(5)?,
+                    ))
+                },
             )
             .optional()?;
-        let Some((token_id, worker_id, worker_display_name, notice_id, expires_at, consumed_at)) = row
+        let Some((token_id, worker_id, worker_display_name, notice_id, expires_at, consumed_at)) =
+            row
         else {
             return Err(Lane3Error::InvalidQrToken("token not recognized".into()));
         };
         if expires_at <= now {
-            return Err(Lane3Error::InvalidQrToken("QR signing link has expired".into()));
+            return Err(Lane3Error::InvalidQrToken(
+                "QR signing link has expired".into(),
+            ));
         }
         let notice: MonitoringNotice = conn
             .query_row(
@@ -1089,10 +1130,14 @@ impl Lane3Store {
             return Err(Lane3Error::InvalidQrToken("token not recognized".into()));
         };
         if consumed_at.is_some() {
-            return Err(Lane3Error::InvalidQrToken("this QR link has already been used".into()));
+            return Err(Lane3Error::InvalidQrToken(
+                "this QR link has already been used".into(),
+            ));
         }
         if expires_at <= now {
-            return Err(Lane3Error::InvalidQrToken("this QR link has expired".into()));
+            return Err(Lane3Error::InvalidQrToken(
+                "this QR link has expired".into(),
+            ));
         }
 
         let worker = Self::get_worker_locked(&tx, &worker_id)?;
@@ -1111,7 +1156,9 @@ impl Lane3Store {
             params![now, token_hash],
         )?;
         if changed != 1 {
-            return Err(Lane3Error::InvalidQrToken("this QR link has already been used".into()));
+            return Err(Lane3Error::InvalidQrToken(
+                "this QR link has already been used".into(),
+            ));
         }
 
         let consent_id = Uuid::new_v4().to_string();
@@ -1226,12 +1273,24 @@ impl Lane3Store {
              SET paused = ?1, reason = ?2, requested_by_worker_id = ?3,
                  paused_at = ?4, resume_at = ?5, duration_minutes = ?6, updated_at = ?7
              WHERE id = 1",
-            params![paused as i64, reason, requested_by, paused_at, resume_at, dur, now],
+            params![
+                paused as i64,
+                reason,
+                requested_by,
+                paused_at,
+                resume_at,
+                dur,
+                now
+            ],
         )?;
         Self::append_audit_locked(
             &conn,
             actor,
-            if paused { "recording.paused" } else { "recording.resumed" },
+            if paused {
+                "recording.paused"
+            } else {
+                "recording.resumed"
+            },
             "pause_state",
             "global",
             &serde_json::json!({
@@ -1283,7 +1342,11 @@ impl Lane3Store {
         Ok(())
     }
 
-    pub fn latest_recorder_for_kind(&self, kind: RecorderKind, heartbeat_ttl_secs: i64) -> Result<Option<RecorderStatus>> {
+    pub fn latest_recorder_for_kind(
+        &self,
+        kind: RecorderKind,
+        heartbeat_ttl_secs: i64,
+    ) -> Result<Option<RecorderStatus>> {
         let now = now_unix_secs();
         let conn = self.conn.lock();
         let row = conn
@@ -1349,7 +1412,10 @@ impl Lane3Store {
         Ok(())
     }
 
-    pub fn list_recording_sessions_for_worker(&self, worker_id: &str) -> Result<Vec<RecordingSession>> {
+    pub fn list_recording_sessions_for_worker(
+        &self,
+        worker_id: &str,
+    ) -> Result<Vec<RecordingSession>> {
         let conn = self.conn.lock();
         let mut stmt = conn.prepare(
             "SELECT id, worker_id, source, started_at, ended_at, status, segments_json, synced_from_lane4
@@ -1360,7 +1426,8 @@ impl Lane3Store {
                 let started_at: i64 = r.get(3)?;
                 let ended_at: Option<i64> = r.get(4)?;
                 let seg_raw: String = r.get(6)?;
-                let segments: Vec<RecordingSegment> = serde_json::from_str(&seg_raw).unwrap_or_default();
+                let segments: Vec<RecordingSegment> =
+                    serde_json::from_str(&seg_raw).unwrap_or_default();
                 let duration_seconds = ended_at
                     .map(|e| (e - started_at).max(0) as u64)
                     .unwrap_or(0);
@@ -1550,7 +1617,11 @@ impl Lane3Store {
         })
     }
 
-    pub fn save_settings(&self, actor: Option<&WorkerProfile>, settings: &Lane3Settings) -> Result<Lane3Settings> {
+    pub fn save_settings(
+        &self,
+        actor: Option<&WorkerProfile>,
+        settings: &Lane3Settings,
+    ) -> Result<Lane3Settings> {
         if let Some(url) = settings.public_qr_base_url.as_deref() {
             let trimmed = url.trim();
             if !trimmed.is_empty() {
@@ -1622,17 +1693,15 @@ pub fn validate_public_qr_url(url: &str) -> Result<()> {
     let lower = url.trim().to_ascii_lowercase();
     if !(lower.starts_with("https://") || lower.starts_with("http://")) {
         return Err(Lane3Error::Validation(
-            "QR signing base URL must start with https:// (or http:// on a trusted private LAN)".into(),
+            "QR signing base URL must start with https:// (or http:// on a trusted private LAN)"
+                .into(),
         ));
     }
     let after_scheme = lower
         .strip_prefix("https://")
         .or_else(|| lower.strip_prefix("http://"))
         .unwrap_or("");
-    let authority = after_scheme
-        .split(['/', '?', '#'])
-        .next()
-        .unwrap_or("");
+    let authority = after_scheme.split(['/', '?', '#']).next().unwrap_or("");
     // Strip optional userinfo (`user:pass@host`) so it cannot disguise localhost.
     let host_port = authority
         .rsplit_once('@')
@@ -1644,7 +1713,9 @@ pub fn validate_public_qr_url(url: &str) -> Result<()> {
         host_port.split(':').next().unwrap_or("")
     };
     if host.is_empty() {
-        return Err(Lane3Error::Validation("QR signing base URL must include a host".into()));
+        return Err(Lane3Error::Validation(
+            "QR signing base URL must include a host".into(),
+        ));
     }
     let is_loopback_v4 = host.starts_with("127.")
         && host.split('.').count() == 4

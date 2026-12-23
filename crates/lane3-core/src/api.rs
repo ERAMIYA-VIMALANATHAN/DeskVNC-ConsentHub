@@ -58,8 +58,14 @@ pub fn build_router(state: ApiState) -> Router {
         .route("/api/v1/control/resume", post(control_resume))
         // Recordings & deletions
         .route("/api/v1/recordings", get(get_recordings))
-        .route("/api/v1/deletions", get(get_deletions).post(create_deletion))
-        .route("/api/v1/lane4/deletions/{id}/confirm", post(lane4_confirm_deletion))
+        .route(
+            "/api/v1/deletions",
+            get(get_deletions).post(create_deletion),
+        )
+        .route(
+            "/api/v1/lane4/deletions/{id}/confirm",
+            post(lane4_confirm_deletion),
+        )
         // Audit log (Owner / Reviewer / IT Admin)
         .route("/api/v1/audit", get(get_audit))
         .with_state(state)
@@ -72,9 +78,9 @@ async fn health() -> impl IntoResponse {
 fn map_err(err: Lane3Error) -> Response {
     let status = match &err {
         Lane3Error::Validation(_) => StatusCode::BAD_REQUEST,
-        Lane3Error::Unauthenticated | Lane3Error::InvalidCredentials | Lane3Error::SessionExpired => {
-            StatusCode::UNAUTHORIZED
-        }
+        Lane3Error::Unauthenticated
+        | Lane3Error::InvalidCredentials
+        | Lane3Error::SessionExpired => StatusCode::UNAUTHORIZED,
         Lane3Error::Forbidden(_) => StatusCode::FORBIDDEN,
         Lane3Error::NotFound(_) | Lane3Error::InvalidQrToken(_) => StatusCode::NOT_FOUND,
         Lane3Error::Conflict(_) => StatusCode::CONFLICT,
@@ -88,7 +94,10 @@ fn map_err(err: Lane3Error) -> Response {
 }
 
 fn extract_bearer(headers: &HeaderMap) -> Option<String> {
-    let value = headers.get(axum::http::header::AUTHORIZATION)?.to_str().ok()?;
+    let value = headers
+        .get(axum::http::header::AUTHORIZATION)?
+        .to_str()
+        .ok()?;
     value
         .strip_prefix("Bearer ")
         .or_else(|| value.strip_prefix("bearer "))
@@ -143,10 +152,7 @@ struct RegisterBody {
     jurisdiction: String,
 }
 
-async fn register(
-    State(state): State<ApiState>,
-    Json(body): Json<RegisterBody>,
-) -> Response {
+async fn register(State(state): State<ApiState>, Json(body): Json<RegisterBody>) -> Response {
     // Public self-registration ALWAYS assigns the least-privileged `Worker` role.
     match state.controller.store.register_worker(
         &body.email,
@@ -264,7 +270,10 @@ async fn create_qr(
         Ok(w) => w,
         Err(e) => return map_err(e),
     };
-    match state.controller.create_qr_challenge(&worker, &body.notice_id) {
+    match state
+        .controller
+        .create_qr_challenge(&worker, &body.notice_id)
+    {
         Ok(ch) => (StatusCode::CREATED, Json(ch)).into_response(),
         Err(e) => map_err(e),
     }
@@ -477,7 +486,9 @@ async fn control_heartbeat(
         return map_err(e);
     }
     let Some(kind) = RecorderKind::parse(&body.kind) else {
-        return map_err(Lane3Error::Validation("kind must be 'desktop' or 'browser'".into()));
+        return map_err(Lane3Error::Validation(
+            "kind must be 'desktop' or 'browser'".into(),
+        ));
     };
     let run_state = RecorderRunState::parse(&body.state);
     match state.controller.record_heartbeat(

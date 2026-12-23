@@ -17,15 +17,17 @@ pub use adapters::{
     StorageHistoryAdapter, UnconfiguredStorageAdapter,
 };
 pub use api::{build_router, ApiState};
-pub use controller::{compute_tray_state, Lane3Controller, HEARTBEAT_TTL_SECS, PERMISSION_LEASE_SECS};
+pub use controller::{
+    compute_tray_state, Lane3Controller, HEARTBEAT_TTL_SECS, PERMISSION_LEASE_SECS,
+};
 pub use error::{Lane3Error, Result};
 pub use models::*;
 pub use store::{validate_public_qr_url, Lane3Store};
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
     use parking_lot::Mutex;
+    use std::sync::Arc;
 
     use super::*;
 
@@ -115,8 +117,14 @@ mod tests {
 
     fn setup() -> (Arc<Lane3Controller>, Arc<MockRecorder>, Arc<MockRecorder>) {
         let store = Arc::new(Lane3Store::open_in_memory().unwrap());
-        let desktop = Arc::new(MockRecorder::new(RecorderKind::Desktop, RecorderRunState::Stopped));
-        let browser = Arc::new(MockRecorder::new(RecorderKind::Browser, RecorderRunState::Stopped));
+        let desktop = Arc::new(MockRecorder::new(
+            RecorderKind::Desktop,
+            RecorderRunState::Stopped,
+        ));
+        let browser = Arc::new(MockRecorder::new(
+            RecorderKind::Browser,
+            RecorderRunState::Stopped,
+        ));
         let storage = Arc::new(MockStorage {
             connected: false,
             complete_immediately: false,
@@ -149,7 +157,13 @@ mod tests {
         assert!(!ctrl.evaluate_permission(None).allowed);
 
         let reg = ctrl
-            .register_and_sign_in("alice@example.com", "Alice Worker", "StrongPass!1", "IN-TN", Role::Worker)
+            .register_and_sign_in(
+                "alice@example.com",
+                "Alice Worker",
+                "StrongPass!1",
+                "IN-TN",
+                Role::Worker,
+            )
             .unwrap();
         let worker = &reg.session.worker;
 
@@ -159,11 +173,18 @@ mod tests {
         assert!(p_before.fail_closed);
 
         // Signing without posted notice checkbox fails.
-        let notice = ctrl.store.get_active_notice_for_jurisdiction("IN-TN").unwrap();
-        assert!(ctrl.sign_notice_desktop(worker, &notice.id, false, "Alice Worker").is_err());
+        let notice = ctrl
+            .store
+            .get_active_notice_for_jurisdiction("IN-TN")
+            .unwrap();
+        assert!(ctrl
+            .sign_notice_desktop(worker, &notice.id, false, "Alice Worker")
+            .is_err());
 
         // Proper signing succeeds and updates consent status.
-        let consent = ctrl.sign_notice_desktop(worker, &notice.id, true, "Alice Worker").unwrap();
+        let consent = ctrl
+            .sign_notice_desktop(worker, &notice.id, true, "Alice Worker")
+            .unwrap();
         assert_eq!(consent.notice_version, notice.version);
         assert_eq!(consent.notice_hash, notice.content_hash);
         assert!(ctrl.evaluate_permission(Some(worker)).allowed);
@@ -177,7 +198,13 @@ mod tests {
     fn qr_acknowledgement_binds_to_correct_worker_and_is_single_use() {
         let (ctrl, _, _) = setup();
         let alice = ctrl
-            .register_and_sign_in("alice@example.com", "Alice", "StrongPass!1", "NY", Role::Worker)
+            .register_and_sign_in(
+                "alice@example.com",
+                "Alice",
+                "StrongPass!1",
+                "NY",
+                Role::Worker,
+            )
             .unwrap()
             .session
             .worker;
@@ -210,7 +237,13 @@ mod tests {
     fn invalid_auth_and_cross_worker_access_are_rejected() {
         let (ctrl, _, _) = setup();
         let alice = ctrl
-            .register_and_sign_in("alice@example.com", "Alice", "StrongPass!1", "CA", Role::Worker)
+            .register_and_sign_in(
+                "alice@example.com",
+                "Alice",
+                "StrongPass!1",
+                "CA",
+                Role::Worker,
+            )
             .unwrap()
             .session
             .worker;
@@ -234,7 +267,13 @@ mod tests {
         assert!(ctrl.list_audit(&alice, 50).is_err());
         let owner = ctrl
             .store
-            .register_worker("owner@example.com", "Owner", "StrongPass!3", "CA", Role::Owner)
+            .register_worker(
+                "owner@example.com",
+                "Owner",
+                "StrongPass!3",
+                "CA",
+                Role::Owner,
+            )
             .unwrap()
             .session
             .worker;
@@ -245,15 +284,25 @@ mod tests {
     fn unified_pause_stops_both_recorders_and_resume_rechecks_consent() {
         let (ctrl, desktop, browser) = setup();
         let alice = ctrl
-            .register_and_sign_in("alice@example.com", "Alice", "StrongPass!1", "CT", Role::Worker)
+            .register_and_sign_in(
+                "alice@example.com",
+                "Alice",
+                "StrongPass!1",
+                "CT",
+                Role::Worker,
+            )
             .unwrap()
             .session
             .worker;
         let notice = ctrl.store.get_active_notice_for_jurisdiction("CT").unwrap();
-        let consent = ctrl.sign_notice_desktop(&alice, &notice.id, true, "Alice").unwrap();
+        let consent = ctrl
+            .sign_notice_desktop(&alice, &notice.id, true, "Alice")
+            .unwrap();
 
         // Pause stops BOTH desktop & browser recorders and persists duration.
-        let p = ctrl.pause(Some(&alice), Some("Break".into()), Some(20)).unwrap();
+        let p = ctrl
+            .pause(Some(&alice), Some("Break".into()), Some(20))
+            .unwrap();
         assert!(p.paused);
         assert_eq!(p.duration_minutes, Some(20));
         assert_eq!(*desktop.state.lock(), RecorderRunState::Paused);
@@ -265,7 +314,8 @@ mod tests {
         assert!(ctrl.resume(&alice).is_err());
 
         // Re-sign, then resume succeeds and notifies both recorders.
-        ctrl.sign_notice_desktop(&alice, &notice.id, true, "Alice").unwrap();
+        ctrl.sign_notice_desktop(&alice, &notice.id, true, "Alice")
+            .unwrap();
         assert!(ctrl.resume(&alice).unwrap().allowed);
         assert_eq!(*desktop.state.lock(), RecorderRunState::Recording);
         assert_eq!(*browser.state.lock(), RecorderRunState::Recording);
@@ -275,20 +325,34 @@ mod tests {
     fn fail_closed_on_control_unavailable_and_tray_reflects_actual_state() {
         let (ctrl, desktop, _) = setup();
         let alice = ctrl
-            .register_and_sign_in("alice@example.com", "Alice", "StrongPass!1", "DE", Role::Worker)
+            .register_and_sign_in(
+                "alice@example.com",
+                "Alice",
+                "StrongPass!1",
+                "DE",
+                Role::Worker,
+            )
             .unwrap()
             .session
             .worker;
         let notice = ctrl.store.get_active_notice_for_jurisdiction("DE").unwrap();
-        ctrl.sign_notice_desktop(&alice, &notice.id, true, "Alice").unwrap();
+        ctrl.sign_notice_desktop(&alice, &notice.id, true, "Alice")
+            .unwrap();
 
         // App open + consent valid, BUT recorders stopped -> tray MUST NOT show Recording!
         let snap_idle = ctrl.snapshot().unwrap();
         assert_eq!(snap_idle.tray_state, TrayIndicatorState::NotRecording);
 
         // Recorder actually reports Recording -> tray shows Recording.
-        ctrl.record_heartbeat("lane1", RecorderKind::Desktop, Some(&alice.id), RecorderRunState::Recording, "ok", None)
-            .unwrap();
+        ctrl.record_heartbeat(
+            "lane1",
+            RecorderKind::Desktop,
+            Some(&alice.id),
+            RecorderRunState::Recording,
+            "ok",
+            None,
+        )
+        .unwrap();
         let snap_rec = ctrl.snapshot().unwrap();
         assert_eq!(snap_rec.tray_state, TrayIndicatorState::Recording);
 
@@ -304,18 +368,33 @@ mod tests {
     fn deletion_stays_requested_until_lane4_confirms_and_audit_chain_valid() {
         let (ctrl, _, _) = setup();
         let alice = ctrl
-            .register_and_sign_in("alice@example.com", "Alice", "StrongPass!1", "IN-TN", Role::Worker)
+            .register_and_sign_in(
+                "alice@example.com",
+                "Alice",
+                "StrongPass!1",
+                "IN-TN",
+                Role::Worker,
+            )
             .unwrap()
             .session
             .worker;
 
         // Without Lane 4 confirmation, status MUST stay Requested (never fake Completed).
-        let req = ctrl.request_deletion(&alice, &alice.id, "all_recordings", "privacy").unwrap();
+        let req = ctrl
+            .request_deletion(&alice, &alice.id, "all_recordings", "privacy")
+            .unwrap();
         assert_eq!(req.status, DeletionStatus::Requested);
 
         // Confirmation updates status to Completed.
         let done = ctrl
-            .confirm_deletion(None, &req.id, DeletionStatus::Completed, Some("lane4"), Some("ref-99"), None)
+            .confirm_deletion(
+                None,
+                &req.id,
+                DeletionStatus::Completed,
+                Some("lane4"),
+                Some("ref-99"),
+                None,
+            )
             .unwrap();
         assert_eq!(done.status, DeletionStatus::Completed);
         assert!(done.confirmed_at.is_some());
@@ -341,15 +420,37 @@ mod tests {
     fn completed_deletion_cannot_regress_and_audit_stays_valid() {
         let (ctrl, _, _) = setup();
         let alice = ctrl
-            .register_and_sign_in("alice2@example.com", "Alice Two", "StrongPass!1", "IN-TN", Role::Worker)
+            .register_and_sign_in(
+                "alice2@example.com",
+                "Alice Two",
+                "StrongPass!1",
+                "IN-TN",
+                Role::Worker,
+            )
             .unwrap()
             .session
             .worker;
-        let req = ctrl.request_deletion(&alice, &alice.id, "all_recordings", "privacy").unwrap();
-        ctrl.confirm_deletion(None, &req.id, DeletionStatus::Completed, Some("lane4"), Some("r-1"), None)
+        let req = ctrl
+            .request_deletion(&alice, &alice.id, "all_recordings", "privacy")
             .unwrap();
+        ctrl.confirm_deletion(
+            None,
+            &req.id,
+            DeletionStatus::Completed,
+            Some("lane4"),
+            Some("r-1"),
+            None,
+        )
+        .unwrap();
         assert!(ctrl
-            .confirm_deletion(None, &req.id, DeletionStatus::Requested, Some("lane4"), None, None)
+            .confirm_deletion(
+                None,
+                &req.id,
+                DeletionStatus::Requested,
+                Some("lane4"),
+                None,
+                None
+            )
             .is_err());
         assert!(ctrl.store.verify_audit_chain().unwrap());
     }

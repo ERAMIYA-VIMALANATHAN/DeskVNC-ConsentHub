@@ -49,8 +49,11 @@ async fn tower_oneshot(app: &axum::Router, req: Request<Body>) -> axum::response
     use std::convert::Infallible;
     let mut svc = app.clone();
     let res: Result<axum::response::Response, Infallible> =
-        axum::extract::connect_info::MockConnectInfo(std::net::SocketAddr::from(([127, 0, 0, 1], 0)))
-            .call_noop();
+        axum::extract::connect_info::MockConnectInfo(std::net::SocketAddr::from((
+            [127, 0, 0, 1],
+            0,
+        )))
+        .call_noop();
     let _ = res;
     // Call axum Router over a loopback listener.
     let _ = &mut svc;
@@ -67,13 +70,20 @@ async fn tower_call(app: axum::Router, req: Request<Body>) -> axum::response::Re
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let mut stream = tokio::net::TcpStream::connect(addr).await.unwrap();
     let method = req.method().to_string();
-    let path = req.uri().path_and_query().map(|p| p.as_str()).unwrap_or("/").to_string();
+    let path = req
+        .uri()
+        .path_and_query()
+        .map(|p| p.as_str())
+        .unwrap_or("/")
+        .to_string();
     let auth = req
         .headers()
         .get("authorization")
         .and_then(|v| v.to_str().ok())
         .map(str::to_string);
-    let body_bytes = axum::body::to_bytes(req.into_body(), 1024 * 1024).await.unwrap();
+    let body_bytes = axum::body::to_bytes(req.into_body(), 1024 * 1024)
+        .await
+        .unwrap();
     let mut raw = format!("{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n");
     if let Some(a) = auth {
         raw.push_str(&format!("Authorization: {a}\r\n"));
@@ -168,9 +178,23 @@ async fn end_to_end_auth_qr_control_and_deletion_confirmation() {
     let bob_id = bob["session"]["worker"]["id"].as_str().unwrap().to_string();
 
     // Alice cannot read Bob's recordings or deletions.
-    let (st, _) = send(&app, "GET", &format!("/api/v1/recordings?workerId={bob_id}"), Some(&alice_tok), None).await;
+    let (st, _) = send(
+        &app,
+        "GET",
+        &format!("/api/v1/recordings?workerId={bob_id}"),
+        Some(&alice_tok),
+        None,
+    )
+    .await;
     assert_eq!(st, StatusCode::FORBIDDEN);
-    let (st, _) = send(&app, "GET", &format!("/api/v1/deletions?workerId={bob_id}"), Some(&alice_tok), None).await;
+    let (st, _) = send(
+        &app,
+        "GET",
+        &format!("/api/v1/deletions?workerId={bob_id}"),
+        Some(&alice_tok),
+        None,
+    )
+    .await;
     assert_eq!(st, StatusCode::FORBIDDEN);
 
     // Worker cannot read audit log.
@@ -238,7 +262,10 @@ async fn end_to_end_auth_qr_control_and_deletion_confirmation() {
     assert_eq!(st, StatusCode::OK, "heartbeat failed: {body}");
     let perm: Value = serde_json::from_str(&body).unwrap();
     // Alice signed via QR and is NOT paused -> headless lane3-server MUST allow!
-    assert_eq!(perm["allowed"], true, "expected allowed=true for consented worker: {perm}");
+    assert_eq!(
+        perm["allowed"], true,
+        "expected allowed=true for consented worker: {perm}"
+    );
 
     // Control status for Bob (who has NOT signed) MUST deny!
     let (st, body) = send(

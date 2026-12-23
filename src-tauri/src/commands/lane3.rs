@@ -141,7 +141,9 @@ pub async fn lane3_update_jurisdiction(
     let ctrl = state.controller.clone();
     let worker = blocking(move || {
         let actor = ctrl.require_active_worker()?;
-        let updated = ctrl.store.update_worker_jurisdiction(&actor, &jurisdiction)?;
+        let updated = ctrl
+            .store
+            .update_worker_jurisdiction(&actor, &jurisdiction)?;
         ctrl.stop_if_disallowed(&updated);
         Ok::<_, lane3_core::Lane3Error>(updated)
     })
@@ -151,7 +153,9 @@ pub async fn lane3_update_jurisdiction(
 }
 
 #[tauri::command]
-pub async fn lane3_list_notices(state: State<'_, Lane3State>) -> Result<Vec<MonitoringNotice>, String> {
+pub async fn lane3_list_notices(
+    state: State<'_, Lane3State>,
+) -> Result<Vec<MonitoringNotice>, String> {
     let ctrl = state.controller.clone();
     blocking(move || ctrl.list_notices()).await
 }
@@ -214,14 +218,22 @@ pub async fn lane3_sign_notice(
     let ctrl = state.controller.clone();
     let rec = blocking(move || {
         let actor = ctrl.require_active_worker()?;
-        ctrl.sign_notice_desktop(&actor, &notice_id, acknowledged_posted_notice, &typed_signature)
+        ctrl.sign_notice_desktop(
+            &actor,
+            &notice_id,
+            acknowledged_posted_notice,
+            &typed_signature,
+        )
     })
     .await?;
     sync_ui_and_tray(&app);
     emit_os_notification(
         &app,
         "DeskVNC — Monitoring notice signed",
-        &format!("Recorded consent for {} ({}).", rec.jurisdiction, rec.notice_version),
+        &format!(
+            "Recorded consent for {} ({}).",
+            rec.jurisdiction, rec.notice_version
+        ),
     );
     Ok(rec)
 }
@@ -275,7 +287,9 @@ pub async fn lane3_pause(
     .await?;
     sync_ui_and_tray(&app);
     let body = match duration_minutes {
-        Some(m) => format!("Paused for {m} minutes. Desktop and browser recorders ordered to stop."),
+        Some(m) => {
+            format!("Paused for {m} minutes. Desktop and browser recorders ordered to stop.")
+        }
         None => "Paused. Desktop and browser recorders ordered to stop.".to_string(),
     };
     emit_os_notification(&app, "DeskVNC — Recording paused", &body);
@@ -470,8 +484,8 @@ pub async fn lane3_recorder_heartbeat(
     detail: Option<String>,
 ) -> Result<RecordingPermission, String> {
     let ctrl = state.controller.clone();
-    let parsed_kind =
-        RecorderKind::parse(&kind).ok_or_else(|| "kind must be 'desktop' or 'browser'".to_string())?;
+    let parsed_kind = RecorderKind::parse(&kind)
+        .ok_or_else(|| "kind must be 'desktop' or 'browser'".to_string())?;
     let parsed_state = RecorderRunState::parse(&run_state);
     let perm = blocking(move || {
         ctrl.record_heartbeat(
